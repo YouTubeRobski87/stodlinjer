@@ -1,10 +1,9 @@
-import { injectSpeedInsights } from '@vercel/speed-insights';
+import { createAnalyticsTracker } from './analytics.js';
 
 // ==========================================================================
 // Base URL (set by template, defaults to '' for local dev)
 // ==========================================================================
 const BASE_URL = window.BASE_URL || '';
-injectSpeedInsights();
 
 // ==========================================================================
 // Icon System
@@ -21,7 +20,9 @@ async function loadIconConfig() {
     if (!res.ok) throw new Error('Could not load icon config');
     iconConfig = await res.json();
   } catch (err) {
-    console.warn('Icon config not loaded, using defaults:', err);
+    if (navigator.onLine) {
+      console.warn('Icon config not loaded, using defaults:', err);
+    }
     iconConfig = { paths: { line: '/assets/symbols/st-line.svg', solid: '/assets/symbols/st-solid.svg' }, aliases: {} };
   }
   return iconConfig;
@@ -86,10 +87,12 @@ const state = {
   currentCategory: 'all',
   currentTag: 'all',
   searchQuery: '',
+  hasFiltered: false,
   isLoading: true
 };
 
 let themeTransitionTimer;
+let analyticsTracker = createAnalyticsTracker();
 
 // ==========================================================================
 // Loading State
@@ -142,20 +145,62 @@ function hideLoadingState() {
 // Data Loading
 // ==========================================================================
 
-async function loadSupportLines() {
-  showLoadingState();
+// Map of category id -> sprite symbol, read once from the embedded
+// #supportCategoriesData block (single source of truth, see src/_data/supportCategories.js).
+let categoryIconMapCache = null;
+function getCategoryIconMap() {
+  if (categoryIconMapCache) return categoryIconMapCache;
+
+  categoryIconMapCache = {};
+  const dataEl = document.getElementById('supportCategoriesData');
+  if (!dataEl) return categoryIconMapCache;
 
   try {
-    const res = await fetch(`${BASE_URL}/data/supportData.json`, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Kunde inte ladda data (${res.status})`);
-    const data = await res.json();
-    state.lines = Array.isArray(data) ? data.filter((line) => line.active !== false) : [];
-    hideLoadingState();
-    renderLines();
+    const categories = JSON.parse(dataEl.textContent || '[]');
+    if (Array.isArray(categories)) {
+      categories.forEach((category) => {
+        if (category && category.id && category.icon) {
+          categoryIconMapCache[category.id] = category.icon;
+        }
+      });
+    }
   } catch (err) {
-    console.error('Fel vid laddning av supportData.json:', err);
-    hideLoadingState();
+    console.error('Fel vid läsning av inbäddad kategoridata:', err);
+  }
 
+  return categoryIconMapCache;
+}
+
+function readEmbeddedSupportLines() {
+  const dataEl = document.getElementById('supportLinesData');
+  if (!dataEl) return [];
+
+  try {
+    const data = JSON.parse(dataEl.textContent || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch (err) {
+    console.error('Fel vid läsning av inbäddad stödlinjedata:', err);
+    return [];
+  }
+}
+
+function escapeAttribute(value = '') {
+  return value
+    .toString()
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function loadSupportLines() {
+  showLoadingState();
+
+  const data = readEmbeddedSupportLines();
+  state.lines = data.filter((line) => line && line.active !== false);
+  hideLoadingState();
+
+  if (!state.lines.length) {
     const info = document.getElementById('resultsInfo');
     const grid = document.getElementById('linesGrid');
     const noResults = document.getElementById('noResults');
@@ -177,12 +222,28 @@ async function loadSupportLines() {
       `;
     }
     if (noResults) noResults.classList.add('hidden');
+    return;
   }
+
+  renderLines();
 }
 
 // ==========================================================================
 // Filtering
 // ==========================================================================
+
+function normalizeSearchText(value) {
+  return value
+    ? value
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[-_]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    : '';
+}
 
 function filterLines() {
   let filtered = state.lines.slice();
@@ -196,6 +257,7 @@ function filterLines() {
   }
 
   const q = state.searchQuery.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(q);
   if (q) {
     filtered = filtered.filter((line) => {
       const haystackParts = [
@@ -203,10 +265,16 @@ function filterLines() {
         line.description,
         line.phone,
         line.category,
+        line.resource?.url,
         line.availability?.label,
-        ...(Array.isArray(line.tags) ? line.tags : [])
+        ...(Array.isArray(line.tags) ? line.tags : []),
+        ...(Array.isArray(line.searchAliases) ? line.searchAliases : [])
       ];
-      return haystackParts.some((value) => value && value.toString().toLowerCase().includes(q));
+      return haystackParts.some((value) => {
+        if (!value) return false;
+        const text = value.toString().toLowerCase();
+        return text.includes(q) || normalizeSearchText(text).includes(normalizedQuery);
+      });
     });
   }
 
@@ -231,10 +299,13 @@ function renderLines() {
 
   if (!filtered.length) {
     resultsInfo.textContent = '';
-    noResults.classList.remove('hidden');
+    const shouldShowNoResults = state.hasFiltered;
+    noResults.hidden = !shouldShowNoResults;
+    noResults.classList.toggle('hidden', !shouldShowNoResults);
     return;
   }
 
+  noResults.hidden = true;
   noResults.classList.add('hidden');
   const tagInfo = state.currentTag !== 'all' ? ` | Tagg: #${state.currentTag}` : '';
   resultsInfo.textContent = `Visar ${filtered.length} av ${totalLines} stödlinjer${tagInfo}.`;
@@ -246,18 +317,8 @@ function renderLines() {
     }
   }
 
-  const categoryIcon = (category) => {
-    const map = {
-      'psykisk-halsa': renderIcon('brain'),
-      'barn-unga': renderIcon('family-2'),
-      vald: renderIcon('bandage'),
-      missbruk: renderIcon('wine-glass-2'),
-      anhoriga: renderIcon('group'),
-      aldre: renderIcon('old-person-walker'),
-      ovrigt: renderIcon('asterisk')
-    };
-    return map[category] || renderIcon('life-ring-2');
-  };
+  const categoryIconMap = getCategoryIconMap();
+  const categoryIcon = (category) => renderIcon(categoryIconMap[category] || 'life-ring-2');
 
   filtered.forEach((line) => {
     const article = document.createElement('article');
@@ -276,6 +337,8 @@ function renderLines() {
     const telHref = phone ? phone.replace(/[^+\d]/g, '') : '';
     const resourceUrl = line.resource?.url;
     const availabilityLabel = line.availability?.label;
+    const supportLineAttr = escapeAttribute(line.title);
+    const phoneAttr = escapeAttribute(phone);
 
     article.innerHTML = `
       ${urgentBadge}
@@ -286,7 +349,7 @@ function renderLines() {
             <h3 class="text-lg font-extrabold mb-1" itemprop="name">
               ${
                 resourceUrl
-                  ? `<a href="${resourceUrl}" target="_blank" rel="noopener noreferrer" class="card-title-link">${line.title}</a>`
+                  ? `<a href="${resourceUrl}" target="_blank" rel="noopener noreferrer" class="card-title-link" data-support-line="${supportLineAttr}">${line.title}</a>`
                   : line.title
               }
             </h3>
@@ -305,6 +368,8 @@ function renderLines() {
         phone
           ? `<a href="tel:${telHref}"
              class="card-number"
+             data-support-line="${supportLineAttr}"
+             data-phone-number="${phoneAttr}"
              itemprop="telephone" aria-label="Ring ${line.title} på ${phone}">
             ${renderIcon('phone')}
             <span class="card-phone-number">${phone}</span>
@@ -329,6 +394,37 @@ function renderLines() {
       }
     `;
 
+    if (telHref) {
+      article.dataset.telHref = `tel:${telHref}`;
+      article.setAttribute('role', 'link');
+      article.setAttribute('tabindex', '0');
+      article.setAttribute('aria-label', `Ring ${line.title} på ${phone}`);
+
+      const openDialer = () => {
+        analyticsTracker.trackSupportCall({
+          supportLine: line.title,
+          phoneNumber: phone
+        });
+        window.location.href = article.dataset.telHref;
+      };
+
+      const isInteractiveTarget = (target) =>
+        target instanceof Element &&
+        Boolean(target.closest('a, button, input, select, textarea, summary, details'));
+
+      article.addEventListener('click', (event) => {
+        if (isInteractiveTarget(event.target)) return;
+        openDialer();
+      });
+
+      article.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (isInteractiveTarget(event.target)) return;
+        event.preventDefault();
+        openDialer();
+      });
+    }
+
     grid.appendChild(article);
   });
 }
@@ -346,22 +442,26 @@ function initFilters() {
     searchInput.addEventListener('input', (e) => {
       state.searchQuery = e.target.value || '';
       state.currentTag = 'all';
+      state.hasFiltered = true;
       renderLines();
     });
   }
+
+  const updateCategoryButtonState = (activeCategory) => {
+    categoryButtons.forEach((btn) => {
+      const isActive = (btn.dataset.category || 'all') === activeCategory;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  };
 
   categoryButtons.forEach((button) => {
     button.addEventListener('click', () => {
       state.currentCategory = button.dataset.category || 'all';
       state.currentTag = 'all';
+      state.hasFiltered = true;
 
-      categoryButtons.forEach((btn) => {
-        btn.classList.remove('is-active');
-        btn.setAttribute('aria-pressed', 'false');
-      });
-
-      button.classList.add('is-active');
-      button.setAttribute('aria-pressed', 'true');
+      updateCategoryButtonState(state.currentCategory);
 
       renderLines();
     });
@@ -374,28 +474,24 @@ function initFilters() {
     e.preventDefault();
     state.currentTag = btn.dataset.tag || 'all';
     state.currentCategory = 'all';
+    state.hasFiltered = true;
     if (searchInput) {
       searchInput.value = '';
       state.searchQuery = '';
     }
-    categoryButtons.forEach((btn) => {
-      btn.classList.remove('is-active');
-      btn.setAttribute('aria-pressed', 'false');
-    });
+    updateCategoryButtonState('all');
     renderLines();
   });
 
   if (clearTagBtn) {
     clearTagBtn.addEventListener('click', () => {
       state.currentTag = 'all';
+      state.hasFiltered = false;
       if (searchInput) {
         searchInput.value = '';
         state.searchQuery = '';
       }
-      categoryButtons.forEach((btn) => {
-        btn.classList.remove('is-active');
-        btn.setAttribute('aria-pressed', 'false');
-      });
+      updateCategoryButtonState('all');
       renderLines();
     });
   }
@@ -629,8 +725,102 @@ function initUrlSearch() {
     if (searchInput) {
       searchInput.value = searchQuery;
       state.searchQuery = searchQuery;
+      state.hasFiltered = true;
     }
   }
+}
+
+// ==========================================================================
+// Contact form
+// ==========================================================================
+
+function initContactForm() {
+  const form = document.querySelector('.contact-form[data-contact-form]');
+  if (!form) return;
+
+  const submitButton = form.querySelector('button[type="submit"]');
+  const statusEl = form.querySelector('[data-contact-status]');
+  if (!submitButton || !statusEl) return;
+
+  const defaultButtonHtml = submitButton.innerHTML;
+  const setStatus = (text, isError = false) => {
+    statusEl.textContent = text;
+    statusEl.style.color = isError ? '#b91c1c' : '#0f766e';
+  };
+  const isApiEnabled = form.dataset.contactApi === 'enabled';
+  const fallbackEmail = 'support@stodlinjer.se';
+
+  const buildMailtoLink = (payload) => {
+    const subject = encodeURIComponent('Kontakt från Stödlinjer.se');
+    const body = encodeURIComponent(
+      [
+        `Namn: ${payload.name || '-'}`,
+        `E-post: ${payload.email || '-'}`,
+        `Telefon: ${payload.phone || '-'}`,
+        `Kontaktmetod: ${payload.contactMethod || '-'}`,
+        `Anledning: ${payload.reason || '-'}`,
+        '',
+        'Meddelande:',
+        payload.message || ''
+      ].join('\n')
+    );
+
+    return `mailto:${fallbackEmail}?subject=${subject}&body=${body}`;
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (!form.reportValidity()) return;
+
+    const formData = new FormData(form);
+    const payload = {
+      name: (formData.get('name') || '').toString().trim(),
+      email: (formData.get('email') || '').toString().trim(),
+      phone: (formData.get('phone') || '').toString().trim(),
+      contactMethod: (formData.get('contactMethod') || '').toString().trim(),
+      reason: (formData.get('reason') || '').toString().trim(),
+      message: (formData.get('message') || '').toString().trim(),
+      company: (formData.get('company') || '').toString().trim()
+    };
+
+    if (payload.company) {
+      setStatus('Det gick inte att skicka just nu. Maila support@stodlinjer.se istället.', true);
+      return;
+    }
+
+    if (!isApiEnabled) {
+      setStatus('Kontaktformuläret skickas via e-post just nu. Om inget mailfönster öppnas, maila support@stodlinjer.se.', true);
+      window.location.href = buildMailtoLink(payload);
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = 'Skickar…';
+    setStatus('');
+
+    try {
+      const response = await fetch(`${BASE_URL}/api/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const responseData = await response.json().catch(() => null);
+
+      if (!response.ok || !responseData?.success) {
+        throw new Error(responseData?.error || 'Contact form request failed');
+      }
+
+      form.reset();
+      setStatus('Tack. Vi har tagit emot ditt meddelande.');
+    } catch (error) {
+      console.error('Contact form submit error:', error);
+      setStatus('Det gick inte att skicka just nu. Maila support@stodlinjer.se istället.', true);
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = defaultButtonHtml;
+    }
+  });
 }
 
 // ==========================================================================
@@ -641,9 +831,15 @@ async function init() {
   // Load icon config first (needed for renderIcon)
   await loadIconConfig();
   
+  analyticsTracker = createAnalyticsTracker({
+    supportLines: readEmbeddedSupportLines().filter((line) => line && line.active !== false)
+  });
+  analyticsTracker.bind();
+
   initThemeControls();
   initQuote();
   initArticleFilters();
+  initContactForm();
 
   const hasListings = document.getElementById('linesGrid');
   if (hasListings) {

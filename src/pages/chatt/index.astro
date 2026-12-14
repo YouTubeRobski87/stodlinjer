@@ -1,0 +1,129 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import Stodkompassen from "../../components/stodkompassen/Stodkompassen.astro";
+---
+
+<BaseLayout
+  title="Fråga Stödkompassen | Stödlinjer"
+  description="Stödkompassen hjälper dig hitta rätt svensk stödlinje för din situation. Berätta hur du har det — anonymt och kostnadsfritt."
+>
+  <SiteHeader />
+
+  <main id="main" class="chat-page container--wide">
+    {/* The card carries the full identity (its own header + welcome mascot +
+        greeting), so the page heading is visually hidden — kept for a11y/SEO. */}
+    <h1 class="sr-only">Fråga Stödkompassen</h1>
+
+    <div class="chat-card">
+      <Stodkompassen variant="page" />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  /* /chatt/ is a full-height app surface: the header sits on top, and the chat
+     region fills the rest of the viewport. The card flex-fills the space left
+     under the hero, so the only thing that scrolls is the chat log inside it —
+     no page scroll, no second scrollbar. (No site footer here; the chat is the
+     surface, and the footer's links live on every other page.)
+
+     ~67px is the sticky header's height; subtracting a touch more guarantees we
+     under-fill rather than overflow (which would re-introduce a page scrollbar).
+     The sticky AcuteStrip above the header eats another --acute-strip-h. */
+  .chat-page {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    /* A fixed height (not min-height) so the height chain stays definite all the
+       way down to .sk__log — only the chat log scrolls, the page never grows. */
+    height: calc(100vh - 70px - var(--acute-strip-h, 0px));
+    height: calc(100svh - 70px - var(--acute-strip-h, 0px));
+    min-height: 0;
+    padding-block: clamp(var(--space-4), 3vw, var(--space-8)) var(--space-6);
+  }
+
+  /* ── Ambient periwinkle field ──────────────────────────────────
+     Two soft radial washes (mixed from the brand accent) give the card an
+     intentional environment to rest in, so its flat surface separates from the
+     page instead of floating in a void. Decorative + non-interactive. The mix
+     references --accent, so dark mode adapts via the token shift. */
+  .chat-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        52% 38% at 50% 28%,
+        color-mix(in oklch, var(--accent) 14%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        64% 46% at 50% 82%,
+        color-mix(in oklch, var(--accent) 7%, transparent),
+        transparent 76%
+      );
+    animation: chat-fade 0.8s ease both;
+  }
+  /* Dark-mode accent is brighter — dial the wash back so it stays calm. */
+  :global(:root[data-theme="dark"]) .chat-page::before {
+    background:
+      radial-gradient(
+        52% 38% at 50% 28%,
+        color-mix(in oklch, var(--accent) 9%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        64% 46% at 50% 82%,
+        color-mix(in oklch, var(--accent) 5%, transparent),
+        transparent 76%
+      );
+  }
+
+  /* The chat card fills the whole surface (no page hero), so it's always fully
+     visible and only its inner log scrolls. min-height keeps it usable on short
+     screens; max-width keeps the reading measure comfortable. Soft, periwinkle-
+     tinted shadow so it belongs in the glow rather than punching a hole in it. */
+  .chat-card {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 720px;
+    min-height: 360px;
+    margin: 0 auto;
+    border: var(--hairline) solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow:
+      0 2px 6px -2px oklch(0.2 0.04 285 / 0.16),
+      0 26px 54px -30px oklch(0.2 0.05 285 / 0.42);
+    overflow: hidden;
+    animation: chat-rise 0.5s ease 0.05s both;
+  }
+
+  @keyframes chat-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes chat-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-card,
+    .chat-page::before {
+      animation: none;
+    }
+  }
+</style>

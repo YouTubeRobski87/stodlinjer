@@ -1,6 +1,6 @@
 ---
-title: Vad säger jag när jag vill sätta gränser på ett tryggt sätt?
-description: Att sätta gränser är en central del av psykisk hälsa och bygger på tydlig, respektfull kommunikation. Artikeln visar hur tekniker som jag-budskap, DESC-modellen och icke-våldsam kommunikation hjälper dig uttrycka behov utan skuld, konflikter eller aggressivitet.
+title: "Hur sätter man gränser på ett tryggt sätt?"
+description: "Lär dig sätta gränser tydligt och respektfullt utan att trappa upp konflikt. Konkreta formuleringar och råd för svåra samtal i relationer, familj och vardag."
 date: 2025-11-23
 samling: samtalsstod
 readingTime: 6-7 min
@@ -36,6 +36,7 @@ Forskning inom interpersonell kommunikation har identifierat att assertiv kommun
 En av de vanligaste anledningarna till att människor undviker att sätta gränser är rädslan för att göra andra besvikna eller känna skuld efteråt. Psykologisk forskning gör en viktig distinktion mellan skuld och skam som är relevant att förstå i detta sammanhang. Skuld är kopplad till en specifik handling vi gjort eller inte gjort, och innebär ofta en vilja att reparera och göra annorlunda nästa gång. Skam däremot handlar om en global känsla gentemot självet, där personen inte tänker att hen gjorde något dåligt, utan att hen är dålig (Lewis, 1971; Tangney & Dearing, 2004).
 
 Personer som växer upp i familjesystem där deras identitet definieras av hur väl de möter andras behov kan uppleva att varje handling av självprioritering känns som ett svek (Lukin, 2025). Detta mönster kan göra gränssättning extra svårt, då det aktiverar djupt rotade känslor av skuld och skam. Att förstå att dessa känslor ofta är inlärda reaktioner snarare än tecken på att man gör något fel är ett första steg mot att kunna sätta gränser utan att översvämmas av obehag.
+Om du vill ha en mer konkret steg-för-steg-guide med fokus på just skuld, läs [Hur sätter man gränser utan att få dåligt samvete?](/artiklar/samtalsstod/hur-satter-man-granser-utan-att-fa-daligt-samvete/).
 
 ## Kommunikationsverktyg för trygg gränssättning
 
@@ -78,3 +79,9 @@ Om någon reagerar på din gräns som om du har skadat dem, kan det aktivera vad
 ## Sammanfattning
 
 Att sätta gränser på ett tryggt sätt handlar om att kommunicera dina behov tydligt och respektfullt, utan att gå till ytterligheter av passivitet eller aggressivitet. Genom att använda etablerade kommunikationsverktyg som jag-budskap, DESC-modellen, trasig skiva-tekniken och icke-våldsam kommunikation kan du uttrycka dina gränser på ett sätt som ökar chansen att de respekteras samtidigt som relationen bevaras. Kom ihåg att gränssättning är en färdighet som kräver övning, och att de obehagskänslor som kan uppstå ofta är inlärda reaktioner snarare än tecken på att du gör något fel.
+
+## Relaterad läsning
+
+- [Hur sätter man gränser utan att få dåligt samvete?](/artiklar/samtalsstod/hur-satter-man-granser-utan-att-fa-daligt-samvete/)
+- [Hur säger man nej på ett snällt sätt?](/artiklar/samtalsstod/hur-sager-man-nej-pa-ett-snallt-satt/)
+- [Vad gör man när någon inte respekterar ens gränser?](/artiklar/samtalsstod/vad-gor-man-nar-nagon-inte-respekterar-ens-granser/)

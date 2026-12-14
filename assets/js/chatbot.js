@@ -10,8 +10,17 @@ const chatbotState = {
 };
 
 function getRandomGreeting() {
-  const greetings = CHATBOT_CONFIG.greetings || ['Hej. Hur är det med dig?'];
-  return greetings[Math.floor(Math.random() * greetings.length)];
+  const greetings = CHATBOT_CONFIG.greetings || ['Hej, hur är det med dig?'];
+  const greeting = greetings[Math.floor(Math.random() * greetings.length)];
+  const safeGreeting = String(greeting || '').trim();
+  if (!safeGreeting) return 'Hej, hur är det med dig?';
+  if (/^hej\b/i.test(safeGreeting)) {
+    return safeGreeting.replace(/^hej\b[!,.]?\s*/i, 'Hej, ');
+  }
+  if (/^ej\b/i.test(safeGreeting)) {
+    return safeGreeting.replace(/^ej\b[!,.]?\s*/i, 'Hej, ');
+  }
+  return `Hej, ${safeGreeting.charAt(0).toLowerCase()}${safeGreeting.slice(1)}`;
 }
 
 const CHATBOT_COPY = {
@@ -264,3 +273,4 @@ function initChatbot() {
 }
 
 document.addEventListener('DOMContentLoaded', initChatbot);
+

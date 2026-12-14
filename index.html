@@ -12,6 +12,7 @@
 
   <meta name="keywords" content="stödlinjer, hjälplinjer, självmordslinjen, BRIS, jourhavande präst, kvinnofridslinjen, mental hälsa, kris, depression, ångest, ensamhet, våld, akut hjälp, anhörig, närstående" />
 
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="canonical" href="https://stodlinjer.se/" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0f1724" />
@@ -29,6 +30,11 @@
 <script>window.BASE_URL = '';</script>
 <script src="/assets/js/tailwind-config.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (typeof navigator.serviceWorker !== 'undefined') {
+    navigator.serviceWorker.register('sw.js')
+  }
+</script>
 <link rel="stylesheet" href="/assets/css/main.css" />
 
   </head>
@@ -150,6 +156,14 @@
       <span class="tag">Våld &amp; hot</span>
     </a>
   </div>
+
+        <div class="mp-ai-callout" role="note" aria-label="AI-stöd på MittPsyke">
+          <div class="mp-ai-callout__title">Behöver du någon att prata med just nu?</div>
+          <p class="mp-ai-callout__text">
+            På MittPsyke finns ett AI-stöd med fokus på psykisk ohälsa, som kan hjälpa dig reda ut tankar medan du väntar på kontakt.
+          </p>
+          <a class="mp-ai-callout__link" href="https://www.mittpsyke.se/chat/a" rel="noopener">Gå till MittPsyke →</a>
+        </div>
 
         <div class="floating-strip mt-5 text-sm">
           
@@ -310,6 +324,12 @@
           </button>
           <button class="category-btn" data-category="missbruk" aria-pressed="false">
             <span><i class="fas fas-wine-bottle"></i> Missbruk &amp; beroende</span>
+          </button>
+          <button class="category-btn" data-category="ekonomi" aria-pressed="false">
+            <span><i class="fas fas-coins"></i> Ekonomisk kris</span>
+          </button>
+          <button class="category-btn" data-category="sorg-forlust" aria-pressed="false">
+            <span><i class="fas fas-heart"></i> Sorg &amp; förlust</span>
           </button>
           <button class="category-btn" data-category="aldre" aria-pressed="false">
             <span><i class="fas fas-person-cane"></i> Äldre</span>

@@ -1,0 +1,8 @@
+# Stödkompassen AI chat (src/pages/api/chat.ts) — server-side only.
+# Copy to .env for local dev; set these in the Render dashboard in production.
+
+# Required: Anthropic API key. Read at runtime by the Anthropic SDK.
+ANTHROPIC_API_KEY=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
+
+# Optional: override the chat model (defaults to claude-opus-4-8).
+# STODKOMPASSEN_MODEL=claude-opus-4-8

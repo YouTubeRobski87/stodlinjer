@@ -4,28 +4,10 @@ const configuredSources = Array.isArray(CHATBOT_CONFIG.externalSources)
   ? CHATBOT_CONFIG.externalSources.slice()
   : [];
 
-// Auto-detect API URL based on hosting platform
 function getApiUrl() {
-  // If explicitly configured (and not the default Netlify path), use that
-  if (CHATBOT_CONFIG.apiUrl && CHATBOT_CONFIG.apiUrl !== '/.netlify/functions/chat') {
-    return CHATBOT_CONFIG.apiUrl;
-  }
-
-  const hostname = window.location.hostname;
-
-  // Vercel deployments: *.vercel.app or custom domains on Vercel
-  const vercelDomains = [
-    'vercel.app',
-    'stodlinjer.se'
-  ];
-
-  const isVercel = vercelDomains.some((domain) => hostname.includes(domain));
-  if (isVercel) {
-    return '/api/chat';
-  }
-
-  // Default to Netlify
-  return '/.netlify/functions/chat';
+  const apiEnabled = CHATBOT_CONFIG.apiEnabled === true;
+  const apiUrl = typeof CHATBOT_CONFIG.apiUrl === 'string' ? CHATBOT_CONFIG.apiUrl.trim() : '';
+  return apiEnabled && apiUrl ? apiUrl : null;
 }
 
 const chatbotState = {
@@ -37,13 +19,18 @@ const chatbotState = {
 };
 
 function getRandomGreeting() {
-  const greetings = CHATBOT_CONFIG.greetings || ['Hej. Hur är det med dig?'];
-  return greetings[Math.floor(Math.random() * greetings.length)];
+  const greetings = CHATBOT_CONFIG.greetings || ['Hej, hur är det med dig?'];
+  const greeting = greetings[Math.floor(Math.random() * greetings.length)];
+  const safeGreeting = String(greeting || '').trim();
+  if (!safeGreeting) return 'Hej, hur är det med dig?';
+  return safeGreeting;
 }
 
 const CHATBOT_COPY = {
+  inactive:
+    'AI-chatten är inte aktiv just nu. Använd gärna sökningen på sidan för att hitta stödlinjer, telefonnummer och artiklar.',
   unavailable:
-    'Jag saknar AI-anslutning just nu, men här är innehåll jag hittade som matchar din fråga.'
+    'AI-chatten är inte aktiv just nu. Använd gärna sökningen på sidan för att hitta stödlinjer, telefonnummer och artiklar.'
 };
 
 function normalizeSupportLine(line) {
@@ -63,20 +50,26 @@ function normalizeSupportLine(line) {
   };
 }
 
-async function loadSupportSources() {
+function readEmbeddedSupportLines() {
+  const dataEl = document.getElementById('supportLinesData');
+  if (!dataEl) return [];
+
   try {
-    const res = await fetch(`${BASE_URL}/data/supportData.json`, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Kunde inte ladda data (${res.status})`);
-    const data = await res.json();
-    if (!Array.isArray(data)) return;
-    const supportSources = data
-      .filter((line) => line && line.active !== false)
-      .map(normalizeSupportLine)
-      .filter((source) => source && (source.title || source.url || source.phone));
-    chatbotState.sources = [...supportSources, ...configuredSources];
+    const data = JSON.parse(dataEl.textContent || '[]');
+    return Array.isArray(data) ? data : [];
   } catch (err) {
-    console.warn('Kunde inte ladda supportData.json för chatbotten:', err);
+    console.warn('Kunde inte läsa inbäddad stödlinjedata för chatbotten:', err);
+    return [];
   }
+}
+
+function loadSupportSources() {
+  const supportSources = readEmbeddedSupportLines()
+    .filter((line) => line && line.active !== false)
+    .map(normalizeSupportLine)
+    .filter((source) => source && (source.title || source.url || source.phone));
+
+  chatbotState.sources = [...supportSources, ...configuredSources];
 }
 
 function normalizeBotText(text) {
@@ -112,7 +105,7 @@ function normalizeBotText(text) {
     }
 
     const listMatch = trimmed.match(
-      /^([*-\u2013\u2014]|\u2022|\uD83D\uDCCC|\d+[.)\]])\s*(.*)$/
+      /^(\*|-|\u2013|\u2014|\u2022|\uD83D\uDCCC|\d+[.)\]])\s*(.*)$/
     );
     if (listMatch) {
       if (listMatch[2]) {
@@ -247,7 +240,7 @@ function buildContext(query) {
 function formatFallback(context) {
   if (!context.length) {
     return {
-      text: 'Jag hittade inget direkt i innehållet. Prova gärna med andra ord eller nämn ett tema som “suicid”, “våld” eller “ångest”.',
+      text: CHATBOT_COPY.inactive,
       sources: chatbotState.sources
     };
   }
@@ -271,6 +264,13 @@ function formatFallback(context) {
   return {
     text: `${CHATBOT_COPY.unavailable}\n\n${bullets}`,
     sources: [...sourceTags.filter((s) => s.url), ...chatbotState.sources]
+  };
+}
+
+function formatInactiveFallback() {
+  return {
+    text: CHATBOT_COPY.inactive,
+    sources: chatbotState.sources
   };
 }
 
@@ -300,8 +300,16 @@ async function sendToApi(query, context) {
     body: JSON.stringify(payload)
   });
 
-  if (!res.ok) throw new Error(`API svarade ${res.status}`);
-  return res.json();
+  if (!res.ok) return null;
+
+  const text = await res.text();
+  if (!text.trim()) return null;
+
+  try {
+    return JSON.parse(text);
+  } catch (err) {
+    return null;
+  }
 }
 
 function initChatbot() {
@@ -316,10 +324,39 @@ function initChatbot() {
   const input = root.querySelector('[data-chatbot-input]');
   const sendBtn = root.querySelector('[data-chatbot-send]');
   const emptyState = root.querySelector('[data-chatbot-empty]');
+  const footer = document.querySelector('.footer-shell');
+  let footerOffsetFrame = null;
+
+  const updateFooterOffset = () => {
+    footerOffsetFrame = null;
+
+    if (!footer) {
+      root.style.setProperty('--chatbot-footer-offset', '0px');
+      return;
+    }
+
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const footerTop = footer.getBoundingClientRect().top;
+    const footerGap = window.matchMedia('(max-width: 640px)').matches ? 16 : 24;
+    const offset = Math.max(0, viewportHeight - footerTop + footerGap);
+    root.style.setProperty('--chatbot-footer-offset', `${Math.ceil(offset)}px`);
+  };
+
+  const scheduleFooterOffsetUpdate = () => {
+    if (footerOffsetFrame) return;
+    footerOffsetFrame = window.requestAnimationFrame(updateFooterOffset);
+  };
 
   const setToggleVisibility = () => {
     toggle.classList.toggle('is-hidden', chatbotState.isOpen);
   };
+
+  scheduleFooterOffsetUpdate();
+  window.addEventListener('scroll', scheduleFooterOffsetUpdate, { passive: true });
+  window.addEventListener('resize', scheduleFooterOffsetUpdate);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleFooterOffsetUpdate);
+  }
 
   renderMessage(log, { role: 'bot', content: getRandomGreeting() });
   if (emptyState) emptyState.remove();
@@ -329,6 +366,7 @@ function initChatbot() {
     panel.classList.toggle('is-open', chatbotState.isOpen);
     toggle.setAttribute('aria-expanded', chatbotState.isOpen ? 'true' : 'false');
     setToggleVisibility();
+    scheduleFooterOffsetUpdate();
     if (chatbotState.isOpen) {
       input.focus();
       fetchContentIndex();
@@ -340,6 +378,7 @@ function initChatbot() {
     panel.classList.remove('is-open');
     toggle.setAttribute('aria-expanded', 'false');
     setToggleVisibility();
+    scheduleFooterOffsetUpdate();
   });
 
   form.addEventListener('submit', async (e) => {
@@ -357,6 +396,13 @@ function initChatbot() {
 
     try {
       const context = buildContext(value);
+      if (!getApiUrl()) {
+        const fallback = formatInactiveFallback(context);
+        renderMessage(log, { role: 'bot', content: fallback.text, sources: fallback.sources });
+        chatbotState.messages.push({ role: 'assistant', content: fallback.text });
+        return;
+      }
+
       const apiResult = await sendToApi(value, context);
 
       if (apiResult && apiResult.answer) {
@@ -376,11 +422,10 @@ function initChatbot() {
         chatbotState.messages.push({ role: 'assistant', content: fallback.text });
       }
     } catch (err) {
-      console.error('Chatbot API error', err);
       const fallback = formatFallback(buildContext(value));
       renderMessage(log, {
         role: 'bot',
-        content: `${CHATBOT_COPY.unavailable}\n\n${fallback.text}`,
+        content: fallback.text,
         sources: fallback.sources
       });
       chatbotState.messages.push({ role: 'assistant', content: fallback.text });
@@ -394,3 +439,4 @@ function initChatbot() {
 
 loadSupportSources();
 document.addEventListener('DOMContentLoaded', initChatbot);
+

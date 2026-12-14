@@ -13,17 +13,27 @@
         >
           {{ h.label }}
         </p>
-        <h1>{{ h.title }}</h1>
+        {% if page.url == "/" %}
+          <h1 class="header-heading">{{ h.title }}</h1>
+        {% else %}
+          <p class="header-heading">{{ h.title }}</p>
+        {% endif %}
         <p>{{ h.subtitle }}</p>
       </div>
     </div>
     <div class="header-actions">
       {% if h.links %}
-        {% for link in h.links %}
-          <a href="{{ baseUrl }}{{ link.url }}" class="header-link" aria-label="{{ link.aria }}">
-            {{ icon(link.icon) }}<span>{{ link.text }}</span>
-          </a>
-        {% endfor %}
+        <nav aria-label="Huvudnavigation" class="header-nav">
+          {% for link in h.links %}
+            {% set href = link.url or '' %}
+            {% if 'mailto:' not in href and 'http://' not in href and 'https://' not in href and 'tel:' not in href and '#' not in href %}
+              {% set href = baseUrl + href %}
+            {% endif %}
+            <a href="{{ href }}" class="header-link" aria-label="{{ link.aria }}">
+              {{ icon(link.icon) }}<span>{{ link.text }}</span>
+            </a>
+          {% endfor %}
+        </nav>
       {% endif %}
 
       <div class="theme-controls" aria-label="Utseende">

@@ -15,12 +15,12 @@ function selectDir(candidates) {
 }
 
 const DATA_DIR = selectDir([
-  path.join(ROOT_DIR, '_data'),
-  path.join(ROOT_DIR, 'src', '_data')
+  path.join(ROOT_DIR, 'src', '_data'),
+  path.join(ROOT_DIR, '_data')
 ]);
 const ARTICLES_DIR = selectDir([
-  path.join(ROOT_DIR, 'artiklar'),
-  path.join(ROOT_DIR, 'src', 'artiklar')
+  path.join(ROOT_DIR, 'src', 'artiklar'),
+  path.join(ROOT_DIR, 'artiklar')
 ]);
 const OUTPUT_DIR = path.join(ROOT_DIR, '.chatdata');
 const OUTPUT_FILE = path.join(OUTPUT_DIR, 'content-index.json');
@@ -90,6 +90,7 @@ function mapSupportData(data) {
       if (availabilityLabel) parts.push(`Tillgänglighet: ${availabilityLabel}`);
       if (item.phone) parts.push(`Telefon: ${item.phone}`);
       if (item.resource?.url) parts.push(`Mer info: ${item.resource.url}`);
+      if (Array.isArray(item.searchAliases)) parts.push(`Sökord: ${item.searchAliases.join(', ')}`);
 
       return {
         id: `supportline-${fallbackId}`,
@@ -100,7 +101,8 @@ function mapSupportData(data) {
         tags: normalizeTags([
           'supportline',
           item.category,
-          ...(Array.isArray(item.tags) ? item.tags : [])
+          ...(Array.isArray(item.tags) ? item.tags : []),
+          ...(Array.isArray(item.searchAliases) ? item.searchAliases : [])
         ])
       };
     });
@@ -174,6 +176,7 @@ function mapGenericDataset(name, data) {
 
 function mapJsonDataset(name, data) {
   if (name === 'supportData') return mapSupportData(data);
+  if (name === 'supportData.new') return [];
   if (name === 'support-lines') return [];
   if (name === 'quotes') return mapQuotes(data);
   if (name === 'samlingar') return mapSamlingar(data);

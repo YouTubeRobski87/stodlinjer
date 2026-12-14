@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="{{ site.lang }}" data-theme="light" data-color-scheme="lavender">
   <head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-333BFW1N0N"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-333BFW1N0N');
+    </script>
     {% include "partials/head.njk" %}
   </head>
 
@@ -20,8 +28,9 @@
 
     {% include "partials/chatbot.njk" %}
 
+    <script type="application/json" id="supportLinesData">{{ supportData | json | safe }}</script>
+    <script type="application/json" id="supportCategoriesData">{{ supportCategories | json | safe }}</script>
     <script type="module" src="{{ baseUrl }}/assets/js/app.js"></script>
     <script type="module" src="{{ baseUrl }}/assets/js/chatbot.js"></script>
-    <script src="{{ baseUrl }}/assets/js/weather-widget.js"></script>
   </body>
 </html>

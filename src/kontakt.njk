@@ -1,9 +1,9 @@
 ---
 title: Kontakt | Stödlinjer Sverige
 description: >-
-  Hör av dig med rättelser, nya stödlinjer eller feedback. Fyll i formuläret eller maila info@stodlinjer.se.
+  Hör av dig med rättelser, nya stödlinjer eller feedback. Fyll i formuläret eller maila support@stodlinjer.se.
 keywords: >-
-  kontakt, stödlinjer, feedback, tips, uppdatering, förslag, info@stodlinjer.se
+  kontakt, stödlinjer, feedback, tips, uppdatering, förslag, support@stodlinjer.se
 permalink: "/kontakt/"
 pageClass: "solid-bg-shell"
 header:
@@ -23,6 +23,7 @@ header:
 ---
 
 {% extends "layouts/base.njk" %}
+{% from "partials/breadcrumbs.njk" import breadcrumbs %}
 {% from "partials/icon.njk" import icon %}
 
 {% block header %}
@@ -32,24 +33,32 @@ header:
 {% block content %}
 <!-- Hero Section -->
       <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-3 sm:pt-8 sm:pb-4">
+        {{ breadcrumbs("Kontakt") }}
         <div class="hero-grid">
           <div class="surface-card strong-card contact-card p-6 sm:p-8">
             <div class="flex items-center gap-3 mb-4">
               <span class="pill">{{ icon('envelope-check') }} Hör av dig</span>
               <span class="stat-chip">{{ icon('clock') }} Svar inom 1-2 dagar</span>
             </div>
-            <h2 class="text-3xl sm:text-4xl font-extrabold mb-3 text-slate-900 dark:text-white">
+            <h1 class="text-3xl sm:text-4xl font-extrabold mb-3 text-slate-900 dark:text-white">
               Hör av dig till oss
-            </h2>
+            </h1>
             <p class="text-lg muted mb-6">
               Berätta gärna kort vad du behöver hjälp med. Vi återkommer så snart som möjligt och sparar inget mer än själva meddelandet medan vi behandlar din fråga.
             </p>
 
-            <form class="contact-form" action="https://formspree.io/f/mnnezdjq" method="POST">
+            <form
+              class="contact-form"
+              data-contact-form
+              data-contact-api="disabled"
+              action="mailto:support@stodlinjer.se"
+              method="post"
+              enctype="text/plain"
+            >
               <div class="form-grid">
                 <div class="form-field">
                   <label for="contactName">Namn</label>
-                  <input type="text" id="contactName" name="name" placeholder="Ditt namn" />
+                  <input type="text" id="contactName" name="name" placeholder="Ditt namn" autocomplete="name" />
                 </div>
                 <div class="form-field">
                   <label for="contactEmail"
@@ -60,6 +69,7 @@ header:
                     id="contactEmail"
                     name="email"
                     placeholder="din@epostadress.se"
+                    autocomplete="email"
                     required
                   />
                 </div>
@@ -71,11 +81,12 @@ header:
                     name="phone"
                     placeholder="070-123 45 67"
                     inputmode="tel"
+                    autocomplete="tel"
                   />
                 </div>
                 <div class="form-field">
                   <label for="contactChannel">Hur vill du bli kontaktad?</label>
-                  <select id="contactChannel" name="preferred_contact_method">
+                  <select id="contactChannel" name="contactMethod">
                     <option value="choose_contact_method" disabled selected hidden> -- Välj ett alternativ -- </option>
                     <option value="email">E-post</option>
                     <option value="phone">Telefon</option>
@@ -84,7 +95,7 @@ header:
                 </div>
                 <div class="form-field form-full">
                   <label for="contactTopic">Anledning till kontakt</label>
-                  <select id="contactTopic" name="contact_reason">
+                  <select id="contactTopic" name="reason">
                     <option value="choose_contact_reason" disabled selected hidden> -- Välj ett ämne -- </option>
                     <option value="support-guidance">Jag behöver hjälp att hitta rätt stöd</option>
                     <option value="concerns-for-someone">Jag är orolig för någon annan</option>
@@ -96,6 +107,20 @@ header:
                     <option value="technical-issue">Tekniskt problem på sidan</option>
                     <option value="other">Annat / Övrigt</option>
                   </select>
+                </div>
+                <div
+                  class="form-field form-full"
+                  aria-hidden="true"
+                  style="position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden;"
+                >
+                  <label for="contactCompany">Company</label>
+                  <input
+                    type="text"
+                    id="contactCompany"
+                    name="company"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
                 </div>
                 <div class="form-field form-full">
                   <label for="contactMessage"
@@ -113,25 +138,30 @@ header:
                   Uppgifterna du lämnar används bara för att vi ska kunna svara dig, hanteras med
                   full sekretess och sparas inte när ärendet är avslutat.
                 </p>
+                <p class="form-note form-full">
+                  Om formuläret inte fungerar efter flytten till Render kan du alltid maila direkt:
+                  <a href="mailto:support@stodlinjer.se" class="inline-link">support@stodlinjer.se</a>.
+                </p>
                 <div class="form-field form-full">
                   <button type="submit" class="form-submit">
                     {{ icon('paper-plane') }} Skicka meddelande
                   </button>
                 </div>
+                <p class="form-note form-full" data-contact-status role="status" aria-live="polite"></p>
               </div>
             </form>
           </div>
 
           <div class="surface-card p-6 sm:p-7 flex flex-col gap-4">
             <div class="pill w-fit">{{ icon('compass') }} Snabb info</div>
-            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white">Andra sätt att nå oss</h3>
+            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Andra sätt att nå oss</h2>
             <div class="flex flex-col gap-3 text-sm sm:text-base">
               <div class="contact-row">
                 <span class="card-icon" aria-hidden="true">{{ icon('envelope-letter') }}</span>
                 <div>
                   <p class="font-extrabold text-slate-900 dark:text-white mb-1">Maila direkt</p>
-                  <p class="muted mb-1">info@stodlinjer.se</p>
-                  <a href="mailto:info@stodlinjer.se" class="inline-link"
+                  <p class="muted mb-1">support@stodlinjer.se</p>
+                  <a href="mailto:support@stodlinjer.se" class="inline-link"
                     >{{ icon('paper-plane') }} Öppna mail</a
                   >
                 </div>

@@ -1,8 +1,8 @@
 ---
 title: >-
-  Stödlinjer Sverige - Hitta Hjälp När Livet Känns Tungt | Jourhavande Präst, BRIS, Självmordslinjen
+  Stödlinjer Sverige | Hitta rätt hjälp direkt
 description: >-
-  Stödlinjer samlar alla svenska hjälplinjer på ett ställe. Ring 90101 för akut kris, BRIS 116 111 för unga, Kvinnofridslinjen 020-505050 för våldsutsatta. Gratis, anonymt, dygnet runt.
+  Hitta svenska stödlinjer för kris, ångest, våld, ensamhet och oro. Se nummer, öppettider och vart du kan vända dig för rätt stöd direkt.
 keywords: >-
   stödlinjer, hjälplinjer, självmordslinjen, BRIS, jourhavande präst, kvinnofridslinjen, mental hälsa, kris, depression, ångest, ensamhet, våld, akut hjälp, anhörig, närstående
 permalink: "/"
@@ -17,10 +17,10 @@ header:
       icon: "newsletter"
       text: "Artiklar"
       aria: "Till artiklar och guider"
-    - url: "/kontakt/"
+    - url: "mailto:support@stodlinjer.se"
       icon: "envelope-letter"
       text: "Kontakt"
-      aria: "Kontakta oss"
+      aria: "Maila support@stodlinjer.se"
 ---
 
 {% extends "layouts/base.njk" %}
@@ -73,7 +73,7 @@ header:
 
   {% include "partials/sections/mood-strip.njk" %}
 
-  {{ searchFiltersSection("Sök efter t.ex. BRIS, ångest, våld, anhörig...", ["44 linjer", "7 kategorier"]) }}
+  {{ searchFiltersSection("Sök efter t.ex. BRIS, ångest, våld, anhörig...", [supportData.length ~ " linjer", supportCategories.length ~ " kategorier"], supportCategories) }}
 
   {{ resultsGridSection() }}
 
@@ -92,6 +92,19 @@ header:
     footer: "Observera att telefontider och kontaktvägar kan ändras. Kontrollera alltid aktuella uppgifter på respektive organisations webbplats."
   } %}
   {{ dedicatedListSection(dedicatedData) }}
+
+  <section class="soro-blog-section" aria-labelledby="soro-blog-title">
+    <div class="soro-blog-panel">
+      <header class="stodlinjer-soro-header">
+        <h2 id="soro-blog-title">Artiklar om psykisk hälsa</h2>
+        <p>Läs guider och artiklar om oro, ångest, stress och stöd när livet känns svårt.</p>
+      </header>
+      <div class="soro-blog-embed">
+        <div id="soro-blog"></div>
+      </div>
+    </div>
+    <script src="https://app.trysoro.com/api/embed/9a08468b-7239-4e08-bd5f-5bf59e87b3f7?theme=dark" defer></script>
+  </section>
 
   {{ faqSection(true) }}
 {% endblock %}
