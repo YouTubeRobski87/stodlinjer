@@ -1,9 +1,10 @@
 name: Deploy GitHub Pages
 
+# Avstängd vid push (2026-12-14): stodlinjer.se byggs från repot
+# YouTubeRobski87/stodlinjer-v2 och körs på Render. Det här bygget har fallit
+# vid varje push sedan juni 2026 eftersom Astro-källan här är ofullständig.
+# Kan fortfarande startas för hand.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

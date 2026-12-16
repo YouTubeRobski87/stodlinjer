@@ -1,3 +1,7 @@
+> **Obs:** Det här repot är inte källan för stodlinjer.se. Sajten byggs från
+> [YouTubeRobski87/stodlinjer-v2](https://github.com/YouTubeRobski87/stodlinjer-v2)
+> och körs på Render. Astro-koden här är en ofullständig kopia och går inte att bygga.
+
 # Stödlinjer
 
 A Swedish-language directory of support lines (*stödlinjer*) and crisis resources,
